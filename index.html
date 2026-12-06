@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A local-first task board with priorities, projects, and a focus timer.">
+  <meta name="theme-color" content="#17191e">
+  <meta property="og:title" content="FocusBoard">
+  <meta property="og:description" content="Plan tasks, track progress, and focus — all in your browser.">
+  <meta property="og:type" content="website">
+  <title>FocusBoard</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <p class="brand-name">FocusBoard</p>
+        <p class="brand-tag">Tasks, projects, and focus — kept on your device.</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggle" type="button" aria-pressed="false"><span id="themeLabel">Light mode</span></button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="intro">
+        <div>
+          <h1>Get things done</h1>
+          <p class="intro-sub">Keep track of what needs doing, what’s in progress, and what’s finished. No account needed.</p>
+        </div>
+        <div class="intro-actions">
+          <button class="btn btn-secondary btn-small" id="exportBtn" type="button">Export JSON</button>
+          <label class="btn btn-secondary btn-small file-btn" for="importInput">
+            <span>Import JSON</span>
+            <input type="file" id="importInput" accept=".json,application/json" class="file-input">
+          </label>
+          <button class="btn btn-ghost btn-small" id="sampleBtn" type="button">Load sample</button>
+        </div>
+      </section>
+
+      <section class="stats-grid" aria-label="Stats">
+        <div class="stat"><p class="stat-label">To do</p><p class="stat-value" id="statTodo">0</p></div>
+        <div class="stat"><p class="stat-label">In progress</p><p class="stat-value" id="statDoing">0</p></div>
+        <div class="stat"><p class="stat-label">Done</p><p class="stat-value" id="statDone">0</p></div>
+        <div class="stat"><p class="stat-label">Due soon</p><p class="stat-value" id="statDue">0</p></div>
+      </section>
+
+      <div class="workspace">
+        <div class="workspace-main">
+          <section class="panel">
+            <div class="panel-head panel-head-row">
+              <div>
+                <h2 id="formTitle">Add task</h2>
+                <p class="panel-sub">Capture what you need to do.</p>
+              </div>
+            </div>
+            <form id="taskForm" class="task-form" novalidate>
+              <div class="form-grid">
+                <div class="field field-wide">
+                  <label class="field-label" for="taskTitle">Task</label>
+                  <input type="text" id="taskTitle" class="text-input" placeholder="What needs to be done?" maxlength="120" required>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="taskProject">Project</label>
+                  <input type="text" id="taskProject" class="text-input" placeholder="e.g. School" maxlength="40" list="projectSuggestions">
+                  <datalist id="projectSuggestions"></datalist>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="taskPriority">Priority</label>
+                  <select id="taskPriority" class="select">
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="low">Low</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="taskDue">Due date <span class="optional">(optional)</span></label>
+                  <input type="date" id="taskDue" class="text-input">
+                </div>
+                <div class="field">
+                  <label class="field-label" for="taskStatus">Status</label>
+                  <select id="taskStatus" class="select">
+                    <option value="todo">To do</option>
+                    <option value="doing">In progress</option>
+                    <option value="done">Done</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="taskNotes">Notes <span class="optional">(optional)</span></label>
+                <textarea id="taskNotes" class="text-input text-area" rows="3" placeholder="Details, links, or reminders"></textarea>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="saveTaskBtn">Add task</button>
+                <button type="button" class="btn btn-ghost" id="cancelEditBtn" style="display:none;">Cancel edit</button>
+                <p class="inline-error" id="formError" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head panel-head-row">
+              <div>
+                <h2>Tasks</h2>
+                <p class="panel-sub" id="tasksSub">All your tasks.</p>
+              </div>
+              <div class="view-toggle" aria-label="View">
+                <button class="view-btn active" id="boardViewBtn" type="button" aria-pressed="true">Board</button>
+                <button class="view-btn" id="listViewBtn" type="button" aria-pressed="false">List</button>
+              </div>
+            </div>
+
+            <div class="filters">
+              <div class="field">
+                <label class="field-label" for="filterSearch">Search</label>
+                <input type="search" id="filterSearch" class="text-input" placeholder="Search tasks">
+              </div>
+              <div class="field">
+                <label class="field-label" for="filterProject">Project</label>
+                <select id="filterProject" class="select">
+                  <option value="all">All projects</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="filterPriority">Priority</label>
+                <select id="filterPriority" class="select">
+                  <option value="all">All priorities</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="filterSort">Sort</label>
+                <select id="filterSort" class="select">
+                  <option value="newest">Newest</option>
+                  <option value="due">Due date</option>
+                  <option value="priority">Priority</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="boardView" class="board">
+              <div class="board-col">
+                <div class="board-col-head">
+                  <h3>To do</h3>
+                  <span class="count-pill" id="countTodo">0</span>
+                </div>
+                <div class="board-list" id="colTodo"></div>
+              </div>
+              <div class="board-col">
+                <div class="board-col-head">
+                  <h3>In progress</h3>
+                  <span class="count-pill" id="countDoing">0</span>
+                </div>
+                <div class="board-list" id="colDoing"></div>
+              </div>
+              <div class="board-col">
+                <div class="board-col-head">
+                  <h3>Done</h3>
+                  <span class="count-pill" id="countDone">0</span>
+                </div>
+                <div class="board-list" id="colDone"></div>
+              </div>
+            </div>
+
+            <div id="listView" class="list-view" style="display:none;">
+              <div class="table-wrap">
+                <table class="task-table">
+                  <thead>
+                    <tr>
+                      <th>Task</th>
+                      <th>Project</th>
+                      <th>Priority</th>
+                      <th>Due</th>
+                      <th>Status</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="taskTableBody">
+                    <tr class="empty-row"><td colspan="6">No tasks yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="workspace-side">
+          <section class="panel timer-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Focus timer</h2>
+                <p class="panel-sub">A simple timer for getting started.</p>
+              </div>
+            </div>
+            <div class="timer-modes">
+              <button class="timer-mode active" id="modeFocus" type="button" data-minutes="25">Focus</button>
+              <button class="timer-mode" id="modeShort" type="button" data-minutes="5">Short break</button>
+              <button class="timer-mode" id="modeLong" type="button" data-minutes="15">Long break</button>
+            </div>
+            <div class="timer-display" id="timerDisplay">25:00</div>
+            <p class="timer-status" id="timerStatus">Ready when you are.</p>
+            <div class="timer-controls">
+              <button class="btn btn-primary" id="timerStartBtn" type="button">Start</button>
+              <button class="btn btn-ghost" id="timerResetBtn" type="button">Reset</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head panel-head-row">
+              <div>
+                <h2>Projects</h2>
+                <p class="panel-sub">A quick look at your projects.</p>
+              </div>
+            </div>
+            <div id="projectList" class="project-list">
+              <p class="muted-note">Projects will appear here.</p>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Notes</h2>
+                <p class="panel-sub">A small scratchpad.</p>
+              </div>
+            </div>
+            <textarea id="scratchpad" class="text-input text-area scratchpad" rows="8" placeholder="Write quick notes here..."></textarea>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>Saved in your browser. Nothing is uploaded.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

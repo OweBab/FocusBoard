@@ -1,0 +1,18 @@
+{
+  "name": "FocusBoard",
+  "short_name": "FocusBoard",
+  "description": "A local-first task board with projects and a focus timer.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#17191e",
+  "theme_color": "#17191e",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
